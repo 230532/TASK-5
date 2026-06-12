@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vibe | See what's happening</title>
+    <style>
+        /* --- DESIGN SYSTEM & THEMES --- */
+        :root {
+            --primary: #1d9bf0;
+            --primary-hover: #1a8cd8;
+            --bg-body: #ffffff;
+            --bg-surface: #ffffff;
+            --bg-input: #eff3f4;
+            --bg-hover: #f7f9f9;
+            --text-main: #0f1419;
+            --text-muted: #536471;
+            --border: #eff3f4;
+            --heart: #f91880;
+            --repost: #00ba7c;
+            --shadow: 0 0 15px rgba(0,0,0,0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-body: #000000;
+            --bg-surface: #000000;
+            --bg-input: #202327;
+            --bg-hover: #16181c;
+            --text-main: #e7e9ea;
+            --text-muted: #71767b;
+            --border: #2f3336;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+
+        body { background-color: var(--bg-body); color: var(--text-main); overflow-y: scroll; transition: 0.2s; }
+
+        /* --- BUTTONS & INPUTS --- */
+        .btn { padding: 10px 20px; border-radius: 9999px; font-weight: 700; font-size: 15px; cursor: pointer; border: none; transition: 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text-main); }
+        .btn-outline:hover { background: var(--bg-hover); }
+        
+        .avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--bg-input); flex-shrink: 0; }
+        .verified { color: var(--primary); font-size: 14px; margin-left: 2px; }
+
+        /* --- LAYOUT GRID --- */
+        .app-grid { max-width: 1260px; margin: 0 auto; display: grid; grid-template-columns: 275px minmax(600px, 1fr) 350px; }
+        
+        /* --- SIDEBAR --- */
+        .sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; padding: 10px 20px; border-right: 1px solid var(--border); }
+        .logo { font-size: 32px; font-weight: 900; color: var(--text-main); padding: 15px 10px; margin-bottom: 10px; }
+        .nav-item { display: flex; align-items: center; gap: 20px; padding: 15px; font-size: 20px; color: var(--text-main); border-radius: 9999px; cursor: pointer; transition: 0.2s; width: fit-content; }
+        .nav-item:hover { background: var(--bg-hover); }
+        .nav-item.active { font-weight: 700; }
+        .nav-item span.icon { font-size: 24px; }
+        .create-btn-large { margin-top: 15px; padding: 15px; font-size: 17px; width: 90%; }
+        
+        .profile-pill { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 9999px; cursor: pointer; transition: 0.2s; margin-bottom: 20px; }
+        .profile-pill:hover { background: var(--bg-hover); }
+        .profile-pill .info { flex: 1; overflow: hidden; }
+        .profile-pill .name { font-weight: 700; font-size: 15px; }
+        .profile-pill .handle { color: var(--text-muted); font-size: 15px; }
+
+        /* --- CENTER FEED --- */
+        .feed-container { border-right: 1px solid var(--border); min-height: 100vh; }
+        .feed-header { position: sticky; top: 0; background: rgba(var(--bg-surface), 0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 15px; z-index: 10; cursor: pointer;}
+        .feed-header h2 { font-size: 20px; font-weight: 700; }
+        
+        /* Compose Box */
+        .compose-box { display: flex; gap: 15px; padding: 15px; border-bottom: 1px solid var(--border); }
+        .compose-input-area { flex: 1; }
+        .compose-input { width: 100%; border: none; background: transparent; font-size: 20px; color: var(--text-main); outline: none; resize: none; margin-top: 8px; font-family: inherit;}
+        .compose-input::placeholder { color: var(--text-muted); }
+        .image-url-box { width: 100%; padding: 10px; background: var(--bg-input); border: none; border-radius: 8px; color: var(--text-main); font-size: 14px; outline: none; margin: 10px 0; display: none; }
+        .compose-actions { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; border-top: 1px solid var(--border); margin-top: 10px; }
+        .compose-icons { color: var(--primary); font-size: 18px; display: flex; gap: 15px; cursor: pointer; }
+
+        /* Post Card (Realistic Layout) */
+        .post { display: flex; gap: 12px; padding: 15px; border-bottom: 1px solid var(--border); transition: 0.2s; cursor: pointer; }
+        .post:hover { background: var(--bg-hover); }
+        .post-avatar-col { width: 40px; flex-shrink: 0; }
+        .post-content-col { flex: 1; min-width: 0; }
+        
+        .post-meta { display: flex; align-items: center; gap: 5px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .post-name { font-weight: 700; font-size: 15px; color: var(--text-main); }
+        .post-handle-time { color: var(--text-muted); font-size: 15px; }
+        
+        .post-text { font-size: 15px; line-height: 1.4; margin-bottom: 12px; white-space: pre-wrap; word-wrap: break-word; }
+        .post-media { width: 100%; max-height: 500px; object-fit: cover; border-radius: 16px; margin-bottom: 12px; border: 1px solid var(--border); }
+        
+        /* Interactive Poll Mockup */
+        .poll-container { border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 12px; }
+        .poll-option { background: var(--bg-input); padding: 10px 15px; border-radius: 8px; font-weight: 700; font-size: 14px; margin-bottom: 8px; display: flex; justify-content: space-between;}
+        .poll-total { color: var(--text-muted); font-size: 14px; }
+
+        .post-actions { display: flex; justify-content: space-between; max-width: 425px; color: var(--text-muted); }
+        .action-group { display: flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 500; cursor: pointer; transition: 0.2s; }
+        .action-group:hover { color: var(--primary); }
+        .action-group.like-btn:hover { color: var(--heart); }
+        .action-group.liked { color: var(--heart); }
+
+        /* --- RIGHT SIDEBAR --- */
+        .right-sidebar { position: sticky; top: 0; height: 100vh; padding: 10px 30px; }
+        .search-bar { background: var(--bg-input); border: 1px solid transparent; padding: 12px 20px; border-radius: 9999px; width: 100%; font-size: 15px; outline: none; color: var(--text-main); margin-bottom: 20px; }
+        .search-bar:focus { border-color: var(--primary); background: transparent; }
+        
+        .widget { background: var(--bg-hover); border-radius: 16px; margin-bottom: 20px; overflow: hidden; }
+        .widget-header { padding: 15px 20px; font-size: 20px; font-weight: 800; border-bottom: 1px solid var(--border); }
+        .trend-item { padding: 12px 20px; cursor: pointer; transition: 0.2s; }
+        .trend-item:hover { background: rgba(0,0,0,0.03); }
+        .trend-meta { font-size: 13px; color: var(--text-muted); display: flex; justify-content: space-between; }
+        .trend-title { font-weight: 700; font-size: 15px; margin: 2px 0; }
+        
+        .follow-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; transition: 0.2s; cursor: pointer;}
+        .follow-item:hover { background: rgba(0,0,0,0.03); }
+
+        /* --- MODALS & OVERLAYS --- */
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: 0.2s; }
+        .overlay.active { opacity: 1; visibility: visible; }
+        .modal { background: var(--bg-surface); padding: 30px; border-radius: 16px; width: 90%; max-width: 400px; text-align: center; box-shadow: var(--shadow); }
+        .modal-input { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 15px; background: var(--bg-input); color: var(--text-main); font-size: 15px; outline: none;}
+
+        /* Responsive */
+        @media (max-width: 1024px) { .app-grid { grid-template-columns: 80px 1fr 300px; } .nav-item span.label, .logo span, .profile-pill .info { display: none; } .create-btn-large { font-size: 24px; padding: 10px; border-radius: 50%; width: 50px; height: 50px; } }
+        @media (max-width: 768px) { .app-grid { grid-template-columns: 1fr; } .sidebar, .right-sidebar { display: none; } }
+    </style>
+</head>
+<body>
+
+    <div class="overlay" id="auth-overlay">
+        <div class="modal">
+            <h1 style="font-size: 32px; margin-bottom: 10px;">Join Vibe</h1>
+            <p style="color: var(--text-muted); margin-bottom: 20px;">See what's happening right now.</p>
+            <input type="text" id="login-name" class="modal-input" placeholder="Display Name (e.g. Elon)">
+            <input type="text" id="login-handle" class="modal-input" placeholder="Username (e.g. elonmusk)">
+            <button class="btn btn-primary" style="width: 100%;" onclick="app.login()">Log in</button>
+        </div>
+    </div>
+
+    <div class="app-grid">
+        
+        <nav class="sidebar">
+            <div class="logo">V</div>
+            <div class="nav-item active"><span class="icon">🏠</span> <span class="label">Home</span></div>
+            <div class="nav-item"><span class="icon">🔍</span> <span class="label">Explore</span></div>
+            <div class="nav-item"><span class="icon">🔔</span> <span class="label">Notifications</span></div>
+            <div class="nav-item"><span class="icon">✉️</span> <span class="label">Messages</span></div>
+            <div class="nav-item"><span class="icon">🔖</span> <span class="label">Bookmarks</span></div>
+            <div class="nav-item" onclick="app.toggleTheme()"><span class="icon">🌗</span> <span class="label">Theme</span></div>
+            
+            <button class="btn btn-primary create-btn-large">Post</button>
+
+            <div class="profile-pill" onclick="app.logout()">
+                <img src="" id="my-avatar" class="avatar">
+                <div class="info">
+                    <div class="name" id="my-name">Guest</div>
+                    <div class="handle" id="my-handle">@guest</div>
+                </div>
+                <div>•••</div>
+            </div>
+        </nav>
+
+        <main class="feed-container">
+            <div class="feed-header" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+                <h2>Home</h2>
+            </div>
+            
+            <div class="compose-box">
+                <img src="" id="compose-avatar" class="avatar">
+                <div class="compose-input-area">
+                    <textarea id="post-input" class="compose-input" rows="1" placeholder="What is happening?!" oninput="this.style.height = ''; this.style.height = this.scrollHeight + 'px'"></textarea>
+                    <input type="text" id="image-url-input" class="image-url-box" placeholder="Paste an image URL here...">
+                    
+                    <div class="compose-actions">
+                        <div class="compose-icons">
+                            <span onclick="document.getElementById('image-url-input').style.display = 'block'">🖼️</span>
+                            <span>📊</span>
+                            <span>😊</span>
+                        </div>
+                        <button class="btn btn-primary" onclick="app.createPost()">Post</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="feed-stream">
+                </div>
+        </main>
+
+        <aside class="right-sidebar">
+            <input type="text" class="search-bar" placeholder="Search Vibe">
+            
+            <div class="widget">
+                <div class="widget-header">What's happening</div>
+                
+                <div class="trend-item">
+                    <div class="trend-meta"><span>Technology • Trending</span> <span>•••</span></div>
+                    <div class="trend-title">#JavaScript</div>
+                    <div class="trend-meta" style="margin-top: 2px;">124K posts</div>
+                </div>
+                
+                <div class="trend-item">
+                    <div class="trend-meta"><span>News • LIVE</span></div>
+                    <div class="trend-title">Global Summit 2026</div>
+                    <div class="trend-meta" style="margin-top: 2px;">Trending with: #ClimateAction</div>
+                </div>
+
+                <div class="trend-item">
+                    <div class="trend-meta"><span>Entertainment • Trending</span></div>
+                    <div class="trend-title">Dune Part 3</div>
+                    <div class="trend-meta" style="margin-top: 2px;">85.4K posts</div>
+                </div>
+            </div>
+
+            <div class="widget">
+                <div class="widget-header">Who to follow</div>
+                <div id="follow-suggestions">
+                    </div>
+            </div>
+        </aside>
+
+    </div>
+
+    <script>
+        const app = {
+            currentUser: null,
+            posts: [],
+            dbKey: 'vibe_db_v3', // Changed key to force load new diverse realistic dummy data
+            
+            // Generate realistic dummy data
+            mockUsers: [
+                { id: "u1", name: "TechCrunch", handle: "TechCrunch", avatar: "https://api.dicebear.com/7.x/initials/svg?seed=TC&backgroundColor=1d9bf0", verified: true },
+                { id: "u2", name: "National Geographic", handle: "NatGeo", avatar: "https://api.dicebear.com/7.x/initials/svg?seed=NG&backgroundColor=f1c40f", verified: true },
+                { id: "u3", name: "Sarah Code", handle: "sarah_codes", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Sarah", verified: false },
+                { id: "u4", name: "Gordon Ramsay", handle: "GordonRamsay", avatar: "https://api.dicebear.com/7.x/avataaars/svg?seed=Gordon", verified: true },
+                { id: "u5", name: "Startup Quotes", handle: "startupquotes", avatar: "https://api.dicebear.com/7.x/bottts/svg?seed=SQ", verified: false }
+            ],
+
+            init() {
+                if(localStorage.getItem('vibe_theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+                
+                this.loadData();
+                
+                const session = localStorage.getItem('vibe_session_v3');
+                if (session) {
+                    this.currentUser = JSON.parse(session);
+                    this.updateUI();
+                } else {
+                    document.getElementById('auth-overlay').classList.add('active');
+                }
+            },
+
+            login() {
+                const name = document.getElementById('login-name').value.trim();
+                const handle = document.getElementById('login-handle').value.trim().replace('@', '');
+                if (!name || !handle) return alert("Enter both fields");
+
+                this.currentUser = {
+                    id: 'usr_' + Date.now(),
+                    name: name,
+                    handle: handle,
+                    avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${handle}`,
+                    verified: false
+                };
+
+                localStorage.setItem('vibe_session_v3', JSON.stringify(this.currentUser));
+                document.getElementById('auth-overlay').classList.remove('active');
+                this.updateUI();
+            },
+
+            logout() {
+                if(confirm("Log out?")) {
+                    localStorage.removeItem('vibe_session_v3');
+                    location.reload();
+                }
+            },
+
+            updateUI() {
+                document.getElementById('my-name').innerText = this.currentUser.name;
+                document.getElementById('my-handle').innerText = '@' + this.currentUser.handle;
+                document.getElementById('my-avatar').src = this.currentUser.avatar;
+                document.getElementById('compose-avatar').src = this.currentUser.avatar;
+                this.renderFeed();
+                this.renderSuggestions();
+            },
+
+            loadData() {
+                const saved = localStorage.getItem(this.dbKey);
+                if (saved) {
+                    this.posts = JSON.parse(saved);
+                } else {
+                    this.seedRealisticData();
+                }
+            },
+
+            saveData() {
+                localStorage.setItem(this.dbKey, JSON.stringify(this.posts));
+            },
+
+            seedRealisticData() {
+                const now = Date.now();
+                this.posts = [
+                    {
+                        id: "p1", author: this.mockUsers[0],
+                        content: "BREAKING: Quantum computing startup achieves record-breaking processing milestone, potentially revolutionizing cryptography as we know it. Read more 👇",
+                        image: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=800&q=80",
+                        type: "standard",
+                        metrics: { replies: 1402, reposts: 4500, likes: 21300, views: 1205000 },
+                        likedBy: [], timestamp: now - 1800000 // 30 mins ago
+                    },
+                    {
+                        id: "p2", author: this.mockUsers[2],
+                        content: "Honest question for web developers: What is your preferred indentation method?",
+                        type: "poll",
+                        pollData: { option1: "Tabs (65%)", option2: "Spaces (35%)", totalVotes: "14,592" },
+                        metrics: { replies: 890, reposts: 120, likes: 3400, views: 89000 },
+                        likedBy: [], timestamp: now - 7200000 // 2 hrs ago
+                    },
+                    {
+                        id: "p3", author: this.mockUsers[1],
+                        content: "The breathtaking auroras over Iceland. Nature's greatest light show. \n\n📸: Photo by John Smith",
+                        image: "https://images.unsplash.com/photo-1531366936337-778619bc91a4?auto=format&fit=crop&w=800&q=80",
+                        type: "standard",
+                        metrics: { replies: 450, reposts: 8900, likes: 54200, views: 2100000 },
+                        likedBy: [], timestamp: now - 14400000 // 4 hrs ago
+                    },
+                    {
+                        id: "p4", author: this.mockUsers[4],
+                        content: "\"Move fast and break things. Unless you are working on the production database. Then move slow and don't break anything.\" - Ancient Startup Proverb",
+                        type: "standard",
+                        metrics: { replies: 45, reposts: 1200, likes: 8900, views: 45000 },
+                        likedBy: [], timestamp: now - 86400000 // 1 day ago
+                    },
+                    {
+                        id: "p5", author: this.mockUsers[3],
+                        content: "Just had the worst pizza of my life. The dough was basically cardboard. Unbelievable.",
+                        type: "standard",
+                        metrics: { replies: 2100, reposts: 500, likes: 18000, views: 500000 },
+                        likedBy: [], timestamp: now - 172800000 // 2 days ago
+                    }
+                ];
+                this.saveData();
+            },
+
+            createPost() {
+                const content = document.getElementById('post-input').value.trim();
+                const image = document.getElementById('image-url-input').value.trim();
+
+                if (!content && !image) return;
+
+                const newPost = {
+                    id: 'post_' + Date.now(),
+                    author: this.currentUser,
+                    content: content,
+                    image: image || null,
+                    type: "standard",
+                    metrics: { replies: 0, reposts: 0, likes: 0, views: 1 },
+                    likedBy: [],
+                    timestamp: Date.now()
+                };
+
+                this.posts.unshift(newPost);
+                this.saveData();
+                
+                document.getElementById('post-input').value = '';
+                document.getElementById('post-input').style.height = 'auto';
+                document.getElementById('image-url-input').value = '';
+                document.getElementById('image-url-input').style.display = 'none';
+                
+                this.renderFeed();
+            },
+
+            toggleLike(postId) {
+                const post = this.posts.find(p => p.id === postId);
+                const idx = post.likedBy.indexOf(this.currentUser.id);
+                
+                if (idx > -1) {
+                    post.likedBy.splice(idx, 1);
+                    post.metrics.likes--;
+                } else {
+                    post.likedBy.push(this.currentUser.id);
+                    post.metrics.likes++;
+                }
+                
+                this.saveData();
+                this.renderFeed();
+            },
+
+            toggleTheme() {
+                const html = document.documentElement;
+                const isDark = html.getAttribute('data-theme') === 'dark';
+                html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+                localStorage.setItem('vibe_theme', isDark ? 'light' : 'dark');
+            },
+
+            // Format large numbers realistically (e.g. 14500 -> 14.5K)
+            formatNumber(num) {
+                return Intl.NumberFormat('en-US', { notation: "compact", maximumFractionDigits: 1 }).format(num);
+            },
+
+            formatTime(ts) {
+                const sec = Math.floor((new Date() - ts) / 1000);
+                if (sec < 60) return sec + "s";
+                if (sec < 3600) return Math.floor(sec / 60) + "m";
+                if (sec < 86400) return Math.floor(sec / 3600) + "h";
+                const d = new Date(ts);
+                return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+            },
+
+            renderFeed() {
+                const container = document.getElementById('feed-stream');
+                container.innerHTML = this.posts.map(post => {
+                    const isLiked = post.likedBy.includes(this.currentUser.id);
+                    const verifiedIcon = post.author.verified ? '<span class="verified">✓</span>' : '';
+                    
+                    let contentHtml = `<div class="post-text">${post.content}</div>`;
+                    
+                    // Render Image
+                    if (post.image) {
+                        contentHtml += `<img src="${post.image}" class="post-media" loading="lazy">`;
+                    }
+                    
+                    // Render Mock Poll
+                    if (post.type === "poll") {
+                        contentHtml += `
+                            <div class="poll-container">
+                                <div class="poll-option"><span>${post.pollData.option1}</span></div>
+                                <div class="poll-option"><span>${post.pollData.option2}</span></div>
+                                <div class="poll-total">${post.pollData.totalVotes} votes • Final results</div>
+                            </div>
+                        `;
+                    }
+
+                    return `
+                    <div class="post">
+                        <div class="post-avatar-col">
+                            <img src="${post.author.avatar}" class="avatar">
+                        </div>
+                        <div class="post-content-col">
+                            <div class="post-meta">
+                                <span class="post-name">${post.author.name}</span>${verifiedIcon}
+                                <span class="post-handle-time">&nbsp;@${post.author.handle} • ${this.formatTime(post.timestamp)}</span>
+                            </div>
+                            
+                            ${contentHtml}
+                            
+                            <div class="post-actions">
+                                <div class="action-group">💬 ${this.formatNumber(post.metrics.replies)}</div>
+                                <div class="action-group">🔁 ${this.formatNumber(post.metrics.reposts)}</div>
+                                <div class="action-group like-btn ${isLiked ? 'liked' : ''}" onclick="app.toggleLike('${post.id}')">
+                                    ${isLiked ? '❤️' : '🤍'} ${this.formatNumber(post.metrics.likes)}
+                                </div>
+                                <div class="action-group">📊 ${this.formatNumber(post.metrics.views)}</div>
+                                <div class="action-group">📤</div>
+                            </div>
+                        </div>
+                    </div>
+                    `;
+                }).join('');
+            },
+
+            renderSuggestions() {
+                const container = document.getElementById('follow-suggestions');
+                // Grab 3 random users excluding current
+                const targets = this.mockUsers.slice(0, 3);
+                
+                container.innerHTML = targets.map(user => `
+                    <div class="follow-item">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <img src="${user.avatar}" class="avatar" style="width:40px; height:40px;">
+                            <div>
+                                <div style="font-weight:700; font-size:15px;">${user.name} ${user.verified ? '<span class="verified">✓</span>' : ''}</div>
+                                <div style="color:var(--text-muted); font-size:14px;">@${user.handle}</div>
+                            </div>
+                        </div>
+                        <button class="btn btn-outline" style="padding: 6px 16px; font-size:14px; background:var(--text-main); color:var(--bg-body); border:none;">Follow</button>
+                    </div>
+                `).join('');
+            }
+        };
+
+        app.init();
+    </script>
+</body>
+</html>
